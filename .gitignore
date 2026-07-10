@@ -1,0 +1,55 @@
+# Dependency directories
+node_modules/
+jspm_packages/
+web_build/
+
+# Build and build outputs
+dist/
+tmp/
+build/
+bin/
+obj/
+out/
+.expo/
+*.apk
+*.ipa
+
+# Debug and Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+logs/
+*.log.*
+
+# Environment variables and secrets
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env*.local
+
+# IDEs and editors
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test reports and coverage
+coverage/
+report.html
+log.html
+output.xml
+/testing_robot/reports/
+/testing_robot/log.html
+/testing_robot/report.html
+/testing_robot/output.xml

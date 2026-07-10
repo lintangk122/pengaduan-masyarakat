@@ -1,0 +1,126 @@
+services:
+  # Database
+  mongodb:
+    image: mongo:latest
+    container_name: campus_mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - campus_network
+
+  # Message Broker
+  activemq:
+    image: apache/activemq-classic:latest
+    container_name: campus_activemq
+    ports:
+      - "61613:61613" # STOMP Port
+      - "8162:8161"   # Web Console Port (changed to 8162 to avoid conflict)
+    environment:
+      - ACTIVEMQ_ADMIN_USER=admin
+      - ACTIVEMQ_ADMIN_PASSWORD=admin
+    networks:
+      - campus_network
+
+  # Auth Service
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    container_name: campus_auth_service
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - MONGODB_URI=mongodb://mongodb:27017/auth_db
+      - JWT_SECRET=rahasia_jwt_super_aman
+    depends_on:
+      - mongodb
+    networks:
+      - campus_network
+
+  # Complaint Service
+  complaint-service:
+    build:
+      context: ./complaint-service
+      dockerfile: Dockerfile
+    container_name: campus_complaint_service
+    ports:
+      - "3002:3002"
+    environment:
+      - PORT=3002
+      - MONGODB_URI=mongodb://mongodb:27017/complaint_db
+      - ACTIVEMQ_HOST=activemq
+      - ACTIVEMQ_PORT=61613
+      - ACTIVEMQ_USER=admin
+      - ACTIVEMQ_PASS=admin
+    depends_on:
+      - mongodb
+      - activemq
+    networks:
+      - campus_network
+
+  # Notification Worker
+  notification-service:
+    build:
+      context: ./notification-service
+      dockerfile: Dockerfile
+    container_name: campus_notification_service
+    environment:
+      - ACTIVEMQ_HOST=activemq
+      - ACTIVEMQ_PORT=61613
+      - ACTIVEMQ_USER=admin
+      - ACTIVEMQ_PASS=admin
+    depends_on:
+      - activemq
+    networks:
+      - campus_network
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    container_name: campus_api_gateway
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - JWT_SECRET=rahasia_jwt_super_aman
+      - AUTH_SERVICE_URL=http://auth-service:3001
+      - COMPLAINT_SERVICE_URL=http://complaint-service:3002
+    depends_on:
+      - auth-service
+      - complaint-service
+    networks:
+      - campus_network
+
+  # Frontend Web & Mobile Dev Server (Expo Go)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: campus_frontend
+    ports:
+      - "8082:8082"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.expo
+    environment:
+      - EXPO_PUBLIC_API_BASE_URL=http://localhost:3000
+      - REACT_NATIVE_PACKAGER_HOSTNAME=localhost
+    tty: true
+    stdin_open: true
+    depends_on:
+      - api-gateway
+    networks:
+      - campus_network
+
+volumes:
+  mongo_data:
+
+networks:
+  campus_network:
+    driver: bridge
